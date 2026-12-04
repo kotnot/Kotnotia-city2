@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Котнотия-Сити 2 (3D FPS) — Меню настроек и полный город ГВЛ</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            overflow: hidden;
+            background: #090d16;
+            color: #f8fafc;
+        }
+        #game-canvas {
+            width: 100vw;
+            height: 100vh;
+            display: block;
+        }
+        #crosshair {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 8px;
+            height: 8px;
+            border: 2px solid rgba(255, 255, 255, 0.85);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 15;
+        }
+        #hud-top {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            right: 212px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .hud-box {
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 8px 12px;
+            backdrop-filter: blur(6px);
+            pointer-events: auto;
+        }
+        .city-name { font-size: 14px; font-weight: 700; color: #fbbf24; }
+        .city-sub { font-size: 11px; color: #94a3b8; }
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 5px;
+            font-size: 11px;
+        }
+        .chip {
+            background: #1e293b;
+            border: 1px solid #475569;
+            padding: 2px 7px;
+            border-radius: 5px;
+        }
+        .btn-ui {
+            background: #2563eb;
+            color: #fff;
+            border: 1px solid #60a5fa;
+            padding: 5px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 11.5px;
+            font-weight: 700;
+            margin-top: 4px;
+            margin-right: 4px;
+        }
+        .btn-ui:hover { filter: brightness(1.12); }
+        .btn-ui.menu-open-btn { background: #0f766e; border-color: #2dd4bf; }
+        .btn-ui.curfew { background: #7f1d1d; border-color: #ef4444; }
+        .btn-ui.curfew.active { background: #dc2626; box-shadow: 0 0 10px #ef4444; }
+
+        #minimap-wrap {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            width: 190px;
+            height: 190px;
+            background: rgba(15, 23, 42, 0.92);
+            border: 2px solid #475569;
+            border-radius: 10px;
+            z-index: 10;
+            overflow: hidden;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+        }
+        #minimap { width: 100%; height: 100%; display: block; }
+
+        #prompt {
+            position: fixed;
+            bottom: 76px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid #fbbf24;
+            color: #fbbf24;
+            padding: 9px 20px;
+            border-radius: 22px;
+            font-size: 13px;
+            font-weight: 600;
+            display: none;
+            z-index: 20;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.7);
+        }
+
+        #lock-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 15, 28, 0.82);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 40;
+            text-align: center;
+            padding: 20px;
+            cursor: pointer;
+        }
+        #lock-overlay h1 { color: #fbbf24; font-size: 25px; margin-bottom: 8px; }
+        #lock-overlay p { color: #cbd5e1; font-size: 14px; max-width: 600px; line-height: 1.5; margin-bottom: 18px; }
+        .start-btn {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 26px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        #hud-bottom {
+            position: fixed;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .keys-panel {
+            background: rgba(15, 23, 42, 0.86);
+            border: 1px solid #334155;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 11.5px;
+            color: #cbd5e1;
+        }
+        .key {
+            display: inline-block;
+            background: #334155;
+            border: 1px solid #64748b;
+            border-radius: 4px;
+            padding: 1px 5px;
+            color: #fff;
+            font-weight: 700;
+            margin: 0 2px;
+        }
+
+        #toast {
+            position: fixed;
+            top: 105px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(16, 185, 129, 0.95);
+            color: #052e16;
+            font-weight: 700;
+            padding: 8px 18px;
+            border-radius: 8px;
+            font-size: 13px;
+            display: none;
+            z-index: 25;
+            text-align: center;
+            max-width: 80vw;
+        }
+
+        #modal-bg, #settings-bg {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.78);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            padding: 16px;
+        }
+        #modal-card, #settings-card {
+            background: #1e293b;
+            border: 2px solid #475569;
+            border-radius: 12px;
+            max-width: 640px;
+            width: 100%;
+            padding: 22px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.85);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        #m-title, .menu-title { font-size: 19px; font-weight: 700; color: #fbbf24; }
+        #m-sub, .menu-sub { font-size: 12px; color: #94a3b8; margin: 3px 0 12px; }
+        #m-desc {
+            font-size: 13px;
+            line-height: 1.5;
+            background: #0f172a;
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 3px solid #fbbf24;
+            margin-bottom: 14px;
+            color: #e2e8f0;
+        }
+        #m-form {
+            display: none;
+            background: #0f172a;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            border: 1px solid #334155;
+        }
+        .form-row { margin-bottom: 10px; }
+        .form-row label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 4px; font-weight: 600; }
+        .form-row input[type="text"],
+        .form-row input[type="number"],
+        .form-row select {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 6px;
+            border: 1px solid #475569;
+            background: #0f172a;
+            color: #fff;
+            font-size: 13px;
+        }
+        .form-row input[type="range"] {
+            width: 100%;
+            accent-color: #fbbf24;
+            cursor: pointer;
+        }
+        .settings-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            background: #0f172a;
+            padding: 14px;
+            border-radius: 10px;
+            border: 1px solid #334155;
+            margin-bottom: 14px;
+        }
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #1e293b;
+            padding: 8px 10px;
+            border-radius: 6px;
+            border: 1px solid #334155;
+            font-size: 12px;
+        }
+        #m-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .act-btn {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 10px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .act-btn:hover { background: #1d4ed8; }
+        .act-sub { display: block; font-size: 11px; color: #fde047; margin-top: 3px; }
+        #m-msg { font-size: 13px; color: #4ade80; min-height: 20px; margin-bottom: 10px; }
+        .close-btn {
+            float: right;
+            background: #475569;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+        .close-btn:hover { background: #64748b; }
+        @media (max-width: 640px) {
+            .settings-grid, #m-actions { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="game-canvas"></canvas>
+<div id="crosshair"></div>
+
+<div id="hud-top">
+    <div class="hud-box">
+        <div class="city-name">КОТНОТИЯ-СИТИ 2 (3D FPS • МЕНЮ НАСТРОЕК)</div>
+        <div class="city-sub">Провинциальный город • Восточная Лейпциг-Котнотия (ГВЛ, протекторат РСК)</div>
+        <div class="chips">
+            <div class="chip" id="st-stars">⭐ Звёзды РСК: 350</div>
+            <div class="chip" id="st-dinars">🪙 Динары: 1200</div>
+            <div class="chip" id="st-fuel">⛽ Топливо: 100%</div>
+            <div class="chip" id="st-family">💍 Семья: Холост</div>
+            <div class="chip" id="st-job">💼 Работа: Безработный</div>
+            <div class="chip" id="st-docs">🪪 Документы: Временный пропуск</div>
+        </div>
+    </div>
+
+    <div class="hud-box">
+        <div class="city-sub" id="st-env">🕒 День • ☀️ Ясно • 🎉 Будний день</div>
+        <button id="btn-open-menu" class="btn-ui menu-open-btn">⚙️ Меню настроек [M]</button>
+        <button id="btn-curfew" class="btn-ui curfew">Мирное время</button>
+        <div class="city-sub" style="margin-top:4px;" id="st-mode">Режим: Пешком (1-е лицо)</div>
+    </div>
+</div>
+
+<div id="minimap-wrap">
+    <canvas id="minimap" width="190" height="190"></canvas>
+</div>
+
+<div id="toast">Уведомление</div>
+<div id="prompt">Нажмите [E] для взаимодействия</div>
+
+<div id="lock-overlay">
+    <h1>КОТНОТИЯ-СИТИ 2 • ПОЛНЫЙ 3D МИР И МЕНЮ</h1>
+    <p>Настраивайте время суток, погоду, праздники КЭ, чувствительность камеры, скорость движения, мини-карту и прицел прямо в меню настроек [M]. Исследуйте город без границ, ездите на авто и поезде метро!</p>
+    <button class="start-btn">Кликните, чтобы начать прогулку</button>
+</div>
+
+<div id="hud-bottom">
+    <div class="keys-panel">
+        Ходьба / Езда: <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> |
+        Бег: <span class="key">Shift</span> |
+        Прыжок: <span class="key">Space</span> |
+        Здания / NPC: <span class="key">E</span> |
+        Авто: <span class="key">F</span> |
+        Поезд метро: <span class="key">G</span> |
+        Меню: <span class="key">M</span>
+    </div>
+</div>
+
+<div id="settings-bg">
+    <div id="settings-card">
+        <div class="menu-title">⚙️ Меню настроек Котнотия-Сити 2</div>
+        <div class="menu-sub">Настройка окружения ГВЛ, управления, интерфейса и комендантского часа</div>
+
+        <div class="settings-grid">
+            <div class="form-row">
+                <label for="sel-time">🕒 Время суток</label>
+                <select id="sel-time">
+                    <option value="0">Утро</option>
+                    <option value="1" selected>День</option>
+                    <option value="2">Закат</option>
+                    <option value="3">Ночь</option>
+                </select>
+            </div>
+
+            <div class="form-row">
+                <label for="sel-weather">🌦️ Погода</label>
+                <select id="sel-weather">
+                    <option value="0" selected>☀️ Ясно</option>
+                    <option value="1">🌧️ Дождь</option>
+                    <option value="2">🌫️ Туман</option>
+                </select>
+            </div>
+
+            <div class="form-row">
+                <label for="sel-holiday">🎉 Праздник Котнотовской Элиты (ст. 10.2)</label>
+                <select id="sel-holiday">
+                    <option value="0" selected>Будний день</option>
+                    <option value="1">25 Февраля — День создания КЭ</option>
+                    <option value="2">14 Марта — День независимости Котнотии</option>
+                    <option value="3">9 Июля–9 Сентября — Месяц Воинской славы</option>
+                    <option value="4">16 Декабря — День начала истории Котнотии</option>
+                </select>
+            </div>
+
+            <div class="form-row">
+                <label for="sel-curfew">🚨 Правовой режим (ст. 4.10)</label>
+                <select id="sel-curfew">
+                    <option value="0" selected>Мирное время</option>
+                    <option value="1">Комендантский час (запрет мероприятий)</option>
+                </select>
+            </div>
+
+            <div class="form-row">
+                <label for="rng-sens">🖱️ Чувствительность мыши: <span id="val-sens">1.0x</span></label>
+                <input id="rng-sens" type="range" min="0.3" max="2.5" step="0.1" value="1.0">
+            </div>
+
+            <div class="form-row">
+                <label for="rng-speed">🏃 Базовая скорость ходьбы: <span id="val-speed">1.0x</span></label>
+                <input id="rng-speed" type="range" min="0.6" max="2.0" step="0.1" value="1.0">
+            </div>
+
+            <div class="toggle-row">
+                <span>🗺️ Показывать мини-карту</span>
+                <input id="chk-minimap" type="checkbox" checked>
+            </div>
+
+            <div class="toggle-row">
+                <span>🎯 Показывать прицел в центре</span>
+                <input id="chk-crosshair" type="checkbox" checked>
+            </div>
+        </div>
+
+        <button id="btn-reset-pos" class="act-btn" style="background:#059669; margin-bottom:10px;">
+            📍 Телепорт в центр города
+            <span class="act-sub">Вернуться на главную дорогу без потери прогресса</span>
+        </button>
+
+        <button id="settings-close" class="close-btn">Сохранить и закрыть [M / Esc]</button>
+        <div style="clear: both;"></div>
+    </div>
+</div>
+
+<div id="modal-bg">
+    <div id="modal-card">
+        <div id="m-title">Заголовок</div>
+        <div id="m-sub">Подзаголовок</div>
+        <div id="m-desc">Описание</div>
+        <div id="m-form"></div>
+        <div id="m-actions"></div>
+        <div id="m-msg"></div>
+        <button id="m-close" class="close-btn">Вернуться в город</button>
+        <div style="clear: both;"></div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const player = {
+    stars: 350,
+    dinars: 1200,
+    fuel: 100,
+    family: 'Холост',
+    childrenCount: 0,
+    hasHome: false,
+    job: 'Безработный',
+    citizenName: '',
+    docs: ['Временный пропуск'],
+    inCar: false,
+    activeCar: null,
+    inTrain: false,
+    curfew: false,
+    modalOpen: false,
+    menuOpen: false,
+    timeIndex: 1,
+    weatherIndex: 0,
+    holidayIndex: 0,
+    mouseSens: 1.0,
+    speedMult: 1.0
+};
+
+const timeModes = [
+    { name: 'Утро', bg: 0xbae6fd, sunInt: 0.75, ambInt: 0.7 },
+    { name: 'День', bg: 0x7dd3fc, sunInt: 1.0, ambInt: 0.85 },
+    { name: 'Закат', bg: 0xf97316, sunInt: 0.55, ambInt: 0.5 },
+    { name: 'Ночь', bg: 0x070b14, sunInt: 0.12, ambInt: 0.25 }
+];
+
+const weatherModes = [
+    { name: '☀️ Ясно', fogDensity: 0.0022 },
+    { name: '🌧️ Дождь', fogDensity: 0.0045 },
+    { name: '🌫️ Туман', fogDensity: 0.0085 }
+];
+
+const holidays = [
+    { name: 'Будний день', fireworks: false },
+    { name: '25 Февраля — День создания КЭ', fireworks: true },
+    { name: '14 Марта — День независимости Котнотии', fireworks: true },
+    { name: '9 Июля–9 Сентября — Месяц Воинской славы', fireworks: true },
+    { name: '16 Декабря — День начала истории Котнотии', fireworks: true }
+];
+
+function addDoc(docName) {
+    if (!player.docs.includes(docName)) {
+        player.docs.push(docName);
+        updateHUD();
+    }
+}
+
+function updateHUD() {
+    document.getElementById('st-stars').textContent = `⭐ Звёзды РСК: ${player.stars}`;
+    document.getElementById('st-dinars').textContent = `🪙 Динары: ${player.dinars}`;
+    document.getElementById('st-fuel').textContent = `⛽ Топливо: ${Math.round(player.fuel)}%`;
+    document.getElementById('st-family').textContent = `💍 Семья: ${player.family} (детей: ${player.childrenCount})`;
+    document.getElementById('st-job').textContent = `💼 Работа: ${player.job}`;
+    document.getElementById('st-docs').textContent = `🪪 Документы: ${player.docs.join(', ')}`;
+}
+
+function updateEnvHUD() {
+    const t = timeModes[player.timeIndex];
+    const w = weatherModes[player.weatherIndex];
+    const h = holidays[player.holidayIndex];
+    const curfewTag = player.curfew ? ' • 🚨 Комендантский час' : '';
+    document.getElementById('st-env').textContent = `🕒 ${t.name} • ${w.name} • 🎉 ${h.name}${curfewTag}`;
+
+    if (player.curfew) {
+        scene.background = new THREE.Color(0x060911);
+        scene.fog.color = new THREE.Color(0x060911);
+        sunLight.intensity = 0.12;
+        hemiLight.intensity = 0.25;
+    } else {
+        scene.background = new THREE.Color(t.bg);
+        scene.fog.color = new THREE.Color(t.bg);
+        sunLight.intensity = t.sunInt;
+        hemiLight.intensity = t.ambInt;
+    }
+    scene.fog.density = w.fogDensity;
+    rainSystem.visible = (player.weatherIndex === 1);
+}
+
+function showToast(text) {
+    const el = document.getElementById('toast');
+    el.textContent = text;
+    el.style.display = 'block';
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.display = 'none'; }, 3800);
+}
+
+const canvas = document.getElementById('game-canvas');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x7dd3fc);
+scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0022);
+
+const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 900);
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 0.85);
+scene.add(hemiLight);
+
+const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.0);
+sunLight.position.set(140, 200, 110);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.width = 2048;
+sunLight.shadow.mapSize.height = 2048;
+const sb = 220;
+sunLight.shadow.camera.left = -sb;
+sunLight.shadow.camera.right = sb;
+sunLight.shadow.camera.top = sb;
+sunLight.shadow.camera.bottom = -sb;
+scene.add(sunLight);
+
+const water = new THREE.Mesh(
+    new THREE.PlaneGeometry(1600, 1600),
+    new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.25, metalness: 0.35 })
+);
+water.rotation.x = -Math.PI / 2;
+water.position.y = -0.35;
+scene.add(water);
+
+const landBlocks = [
+    { name: 'Северный сектор (Запад)', x: -85, z: -102, w: 66, d: 52, color: 0x3f6212 },
+    { name: 'Северный сектор (Восток)', x: 8, z: -98, w: 120, d: 42, color: 0x4d7c0f },
+    { name: 'Центральный сектор (Запад)', x: -85, z: -26, w: 66, d: 42, color: 0x3f6212 },
+    { name: 'Центральный сектор (Перешеек)', x: 8, z: -36, w: 120, d: 28, color: 0x4d7c0f },
+    { name: 'Центральный сектор (Южное крыло)', x: 46, z: 12, w: 44, d: 72, color: 0x3f6212 },
+    { name: 'Южный сектор (Запад)', x: -24, z: 86, w: 58, d: 38, color: 0x65a30d },
+    { name: 'Южный сектор (Пляж и Отель)', x: 42, z: 90, w: 74, d: 34, color: 0xd97706 },
+    { name: 'Южный сектор (Мыс)', x: 84, z: 80, w: 16, d: 52, color: 0xeab308 },
+    { name: 'Северный мост', x: -16, z: -64, w: 20, d: 36, color: 0x334155, isBridge: true },
+    { name: 'Южный мост', x: 46, z: 58, w: 20, d: 26, color: 0x334155, isBridge: true }
+];
+
+landBlocks.forEach(b => {
+    const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(b.w, 1.0, b.d),
+        new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.85 })
+    );
+    mesh.position.set(b.x, -0.4, b.z);
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+});
+
+function getSurfaceHeight(x, z) {
+    for (const b of landBlocks) {
+        if (x >= b.x - b.w / 2 && x <= b.x + b.w / 2 &&
+            z >= b.z - b.d / 2 && z <= b.z + b.d / 2) {
+            return 0.1;
+        }
+    }
+    return -0.25;
+}
+
+function addRoad(x, z, w, d, color = 0x1e293b) {
+    const m = new THREE.Mesh(
+        new THREE.BoxGeometry(w, 0.06, d),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.8 })
+    );
+    m.position.set(x, 0.12, z);
+    m.receiveShadow = true;
+    scene.add(m);
+}
+addRoad(-32, -98, 160, 10);
+addRoad(-85, -102, 10, 44);
+addRoad(-32, -32, 155, 10);
+addRoad(46, 4, 10, 76);
+addRoad(-16, -50, 12, 34);
+addRoad(24, 88, 120, 10);
+addRoad(46, 74, 12, 26);
+addRoad(36, -98, 42, 8, 0x334155);
+
+const rainCount = 1200;
+const rainGeo = new THREE.BufferGeometry();
+const rainPos = new Float32Array(rainCount * 3);
+for (let i = 0; i < rainCount; i++) {
+    rainPos[i * 3] = (Math.random() - 0.5) * 260;
+    rainPos[i * 3 + 1] = Math.random() * 60;
+    rainPos[i * 3 + 2] = (Math.random() - 0.5) * 260;
+}
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rainSystem = new THREE.Points(
+    rainGeo,
+    new THREE.PointsMaterial({ color: 0xbae6fd, size: 0.35, transparent: true, opacity: 0.7 })
+);
+rainSystem.visible = false;
+scene.add(rainSystem);
+
+const metroWaypoints = [
+    new THREE.Vector3(-104, 0.35, -108),
+    new THREE.Vector3(-42, 0.35, -98),
+    new THREE.Vector3(-16, 0.35, -82),
+    new THREE.Vector3(-16, 0.35, -42),
+    new THREE.Vector3(46, 0.35, -12),
+    new THREE.Vector3(46, 0.35, 92)
+];
+
+const metroCurve = new THREE.CatmullRomCurve3(metroWaypoints, false, 'catmullrom', 0.05);
+scene.add(new THREE.Mesh(
+    new THREE.TubeGeometry(metroCurve, 120, 0.32, 8, false),
+    new THREE.MeshBasicMaterial({ color: 0xef4444 })
+));
+
+const trainGroup = new THREE.Group();
+const trainBody = new THREE.Mesh(
+    new THREE.BoxGeometry(2.8, 2.6, 11.5),
+    new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.3, roughness: 0.4 })
+);
+trainBody.position.y = 1.6;
+trainBody.castShadow = true;
+trainGroup.add(trainBody);
+
+const stripe = new THREE.Mesh(
+    new THREE.BoxGeometry(2.86, 0.45, 11.6),
+    new THREE.MeshBasicMaterial({ color: 0xfef08a })
+);
+stripe.position.y = 1.5;
+trainGroup.add(stripe);
+
+const cabinGlass = new THREE.Mesh(
+    new THREE.BoxGeometry(2.4, 1.0, 11.7),
+    new THREE.MeshStandardMaterial({ color: 0xbae6fd, emissive: 0x0284c7, emissiveIntensity: 0.4 })
+);
+cabinGlass.position.y = 2.1;
+trainGroup.add(cabinGlass);
+scene.add(trainGroup);
+
+const trainState = { t: 0.0, dir: 1, speed: 0.00085, pauseTimer: 0 };
+
+const buildingColliders = [];
+const interactZones = [];
+
+function makeSignTexture(title, sub, accent = '#fbbf24') {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, 512, 128);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(4, 4, 504, 120);
+    ctx.fillStyle = accent;
+    ctx.font = 'bold 28px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(title, 256, 52);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '18px sans-serif';
+    ctx.fillText(sub, 256, 92);
+    return new THREE.CanvasTexture(c);
+}
+
+function createBuilding(cfg) {
+    const { x, z, w, h, d, color, roof, title, sub, doorDir, actionData, neon } = cfg;
+
+    const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshStandardMaterial({
+            color,
+            roughness: 0.65,
+            emissive: neon ? color : 0x000000,
+            emissiveIntensity: neon ? 0.35 : 0
+        })
+    );
+    mesh.position.set(x, h / 2 + 0.1, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+
+    const roofMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(w + 0.6, 0.6, d + 0.6),
+        new THREE.MeshStandardMaterial({ color: roof })
+    );
+    roofMesh.position.set(x, h + 0.4, z);
+    scene.add(roofMesh);
+
+    const winMat = new THREE.MeshStandardMaterial({
+        color: neon ? 0xf472b6 : 0xbae6fd,
+        emissive: neon ? 0xdb2777 : 0x0369a1,
+        emissiveIntensity: neon ? 0.7 : 0.25
+    });
+    for (let fl = 1; fl <= Math.floor(h / 4); fl++) {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, 1.1, d + 0.12), winMat);
+        win.position.set(x, fl * 3.8 - 1.2, z);
+        scene.add(win);
+    }
+
+    buildingColliders.push({
+        minX: x - w / 2, maxX: x + w / 2,
+        minZ: z - d / 2, maxZ: z + d / 2
+    });
+
+    if (title && doorDir) {
+        const dx = x + doorDir.x * (w / 2);
+        const dz = z + doorDir.z * (d / 2);
+
+        const sign = new THREE.Mesh(
+            new THREE.PlaneGeometry(Math.min(w * 0.92, 13), 2.9),
+            new THREE.MeshBasicMaterial({ map: makeSignTexture(title, sub || '', neon ? '#f472b6' : '#fbbf24'), side: THREE.DoubleSide })
+        );
+        sign.position.set(dx + doorDir.x * 0.15, Math.min(h - 0.5, 5.4), dz + doorDir.z * 0.15);
+        if (doorDir.z < 0) sign.rotation.y = Math.PI;
+        if (doorDir.x > 0) sign.rotation.y = Math.PI / 2;
+        if (doorDir.x < 0) sign.rotation.y = -Math.PI / 2;
+        scene.add(sign);
+
+        const ringX = dx + doorDir.x * 2.5;
+        const ringZ = dz + doorDir.z * 2.5;
+        const ring = new THREE.Mesh(
+            new THREE.RingGeometry(1.1, 1.7, 28),
+            new THREE.MeshBasicMaterial({ color: neon ? 0xf472b6 : 0xfbbf24, side: THREE.DoubleSide })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(ringX, 0.18, ringZ);
+        scene.add(ring);
+
+        interactZones.push({ x: ringX, z: ringZ, radius: 3.4, data: actionData });
+    }
+}
+
+createBuilding({
+    x: 62, z: -108, w: 20, h: 14, d: 14, color: 0x1e3a8a, roof: 0x38bdf8,
+    title: 'АЭРОПОРТ ГВЛ', sub: 'Терминал и рейсы по Котнотовским землям', doorDir: { x: 0, z: 1 },
+    actionData: {
+        title: 'Аэропорт Котнотия-Сити 2',
+        sub: 'Межсекторное авиасообщение ГВЛ',
+        desc: 'Региональный аэропорт города. Перелёты к южному курорту или экскурсионные полёты.',
+        actions: [
+            {
+                label: 'Перелёт на Южный Курорт', sub: '80 Динаров',
+                run: () => {
+                    if (player.dinars < 80) return 'Недостаточно Динаров!';
+                    player.dinars -= 80; updateHUD();
+                    fpPos.set(24, 1.85, 88);
+                    closeModal(); showToast('Самолёт приземлился у Южного Курорта!');
+                    return 'Перелёт выполнен.';
+                }
+            },
+            {
+                label: 'Экскурсионный полёт', sub: '+40 ⭐ Звёзд РСК',
+                run: () => {
+                    player.stars += 40; updateHUD();
+                    return 'Полёт над проливами и мостами ГВЛ завершён (+40 ⭐)!';
+                }
+            }
+        ]
+    }
+});
+
+createBuilding({
+    x: -74, z: -38, w: 17, h: 10, d: 12, color: 0xbe185d, roof: 0xf472b6,
+    title: 'ЗАГС ГВЛ', sub: 'Брак, дети и развод (Ст. 15)', doorDir: { x: 0, z: 1 },
+    actionData: {
+        title: 'Отдел ЗАГС Котнотия-Сити 2',
+        sub: 'Ст. 15.1–15.6 Конституции КЭ',
+        desc: 'Заключение браков, регистрация детей и развод при наличии оснований.',
+        actions: [
+            {
+                label: 'Заключить брак', sub: '100 Динаров',
+                run: () => {
+                    if (player.dinars < 100) return 'Недостаточно Динаров!';
+                    player.dinars -= 100; player.family = 'В браке'; updateHUD();
+                    return 'Брак зарегистрирован в ЗАГСе!';
+                }
+            },
+            {
+                label: 'Зарегистрировать ребёнка', sub: 'Бесплатно',
+                run: () => {
+                    player.childrenCount += 1; updateHUD();
+                    return `Ребёнок зарегистрирован! Детей: ${player.childrenCount}.`;
+                }
+            }
+        ]
+    }
+});
+
+createBuilding({
+    x: -102, z: -115, w: 16, h: 9, d: 12, color: 0x0d9488, roof: 0xfbbf24,
+    title: 'ДЕТСКИЙ ДОМ №2', sub: 'Опека и поддержка детей (Ст. 15.4)', doorDir: { x: 0, z: 1 },
+    actionData: {
+        title: 'Городской Детский Дом',
+        sub: 'Ст. 15.4 Конституции КЭ',
+        desc: 'Оформление опеки над ребёнком и помощь детскому дому.',
+        actions: [{
+            label: 'Взять ребёнка под опеку', sub: 'Бесплатно • +1 ребёнок',
+            run: () => { player.childrenCount += 1; updateHUD(); return 'Опека оформлена!'; }
+        }]
+    }
+});
+
+createBuilding({
+    x: 42, z: -24, w: 18, h: 8, d: 13, color: 0x991b1b, roof: 0xf97316,
+    title: 'АВТОСАЛОН, СТО И АЗС', sub: 'Заправка топливом и авто', doorDir: { x: -1, z: 0 },
+    actionData: {
+        title: 'Автоцентр, СТО и Заправка',
+        sub: 'Обслуживание транспорта в Котнотия-Сити 2',
+        desc: 'Пополнение топлива и покупка новых авто.',
+        actions: [
+            {
+                label: 'Заправить полный бак (100%)', sub: '50 Динаров',
+                run: () => {
+                    if (player.dinars < 50) return 'Недостаточно Динаров!';
+                    player.dinars -= 50; player.fuel = 100; updateHUD();
+                    return 'Бак заправлен на 100%!';
+                }
+            },
+            {
+                label: 'Купить новый спорткар', sub: '400 Динаров',
+                run: () => {
+                    if (player.dinars < 400) return 'Недостаточно Динаров!';
+                    player.dinars -= 400; addDoc('Спорткар ГВЛ'); updateHUD();
+                    return 'Спорткар куплен!';
+                }
+            }
+        ]
+    }
+});
+
+createBuilding({
+    x: -24, z: -20, w: 14, h: 7, d: 11, color: 0x78350f, roof: 0xfbbf24,
+    title: 'КАФЕ «ВОСТОЧНОЕ»', sub: 'Кофе и отдых жителей', doorDir: { x: 0, z: -1 },
+    actionData: {
+        title: 'Городское Кафе «Восточное»', sub: 'Отдых в центральном секторе',
+        desc: 'Кофе и выпечка.',
+        actions: [{
+            label: 'Заказать кофе и десерт', sub: '30 Динаров',
+            run: () => {
+                if (player.dinars < 30) return 'Недостаточно Динаров!';
+                player.dinars -= 30; updateHUD();
+                return 'Отличный кофе!';
+            }
+        }]
+    }
+});
+
+createBuilding({
+    x: -10, z: -112, w: 18, h: 11, d: 12, color: 0x334155, roof: 0x94a3b8,
+    title: 'АРХИВ ГВЛ И КЭ', sub: 'Конституция и история', doorDir: { x: 0, z: 1 },
+    actionData: {
+        title: 'Архив Восточной Лейпциг-Котнотии', sub: 'Документы КЭ и РСК',
+        desc: 'Сведения о ГВЛ (протекторате РСК) и других землях Котнотовской Элиты.',
+        actions: [{
+            label: 'Прочитать справку о ГВЛ', sub: 'Раздел XI Конституции',
+            run: () => 'ГВЛ — протекторат в составе Республики Соц-Котнотия (РСК).'
+        }]
+    }
+});
+
+createBuilding({
+    x: 24, z: 74, w: 18, h: 9, d: 12, color: 0x581c87, roof: 0xec4899,
+    title: 'КЛУБ «ЛЕЙПЦИГ-НЕОН»', sub: 'Музыка и танцы', doorDir: { x: 0, z: 1 }, neon: true,
+    actionData: {
+        title: 'Ночной Клуб «Лейпциг-Неон»', sub: 'Южный сектор',
+        desc: 'Танцпол и музыка.',
+        actions: [{
+            label: 'Потанцевать', sub: '40 Динаров',
+            run: () => {
+                if (player.dinars < 40) return 'Недостаточно Динаров!';
+                player.dinars -= 40; updateHUD();
+                return 'Отличный вечер в клубе «Лейпциг-Неон»!';
+            }
+        }]
+    }
+});
+
+createBuilding({
+    x: -102, z: -38, w: 16, h: 15, d: 13, color: 0x475569, roof: 0x334155,
+    title: 'ЖИЛОЙ ДОМ №4', sub: 'Квартиры и коммуналка', doorDir: { x: 0, z: 1 },
+    actionData: {
+        title: 'Жилой Дом №4', sub: 'Жильё в Котнотия-Сити 2',
+        desc: 'Покупка квартиры и оплата счетов.',
+        actions: [
+            {
+                label: 'Купить квартиру', sub: '250 Динаров',
+                run: () => {
+                    if (player.hasHome) return 'Квартира уже куплена!';
+                    if (player.dinars < 250) return 'Недостаточно Динаров!';
+                    player.dinars -= 250; player.hasHome = true; addDoc('Квартира №4'); updateHUD();
+                    return 'Квартира куплена!';
+                }
+            },
+            {
+                label: 'Оплатить коммуналку', sub: '50 Динаров',
+                run: () => {
+                    if (player.dinars < 50) return 'Недостаточно Динаров!';
+                    player.dinars -= 50; updateHUD();
+                    return 'Коммунальные платежи оплачены!';
+                }
+            }
+        ]
+    }
+});
+
+createBuilding({
+    x: -44, z: -18, w: 22, h: 12, d: 14, color: 0x374151, roof: 0xf97316,
+    title: 'ЗАВОД «КОТНОТ-ПРОМ»', sub: 'Работа по СГР (Ст. 8.1)', doorDir: { x: 0, z: -1 },
+    actionData: {
+        title: 'Завод «Котнот-Пром»', sub: 'Трудоустройство и смены',
+        desc: 'Работа по списку СГР (нужна лицензия ОЛ из Школы или СОЛ из Университета).',
+        actions: [
+            {
+                label: 'Устроиться на завод', sub: 'Требуется ОЛ или СОЛ',
+                run: () => {
+                    if (!player.docs.includes('Лицензия ОЛ') && !player.docs.includes('Лицензия СОЛ')) {
+                        return 'Сначала получите ОЛ в Школе или СОЛ в Университете!';
+                    }
+                    player.job = 'Специалист завода'; updateHUD();
+                    return 'Вы приняты на завод!';
+                }
+            },
+            {
+                label: 'Отработать смену', sub: '+200 Динаров и +30 ⭐',
+                run: () => {
+                    if (player.job === 'Безработный') return 'Сначала устройтесь на работу!';
+                    player.dinars += 200; player.stars += 30; updateHUD();
+                    return 'Смена окончена! +200 Динаров и +30 ⭐.';
+                }
+            }
+        ]
+    }
+});
+
+createBuilding({
+    x: -88, z: -15, w: 16, h: 10, d: 12, color: 0x1e293b, roof: 0x2563eb,
+    title: 'МВД И ПАСПОРТНЫЙ СТОЛ', sub: 'Бланк гражданства (Ст. 6.4)', doorDir: { x: 0, z: -1 },
+    actionData: {
+        title: 'МВД и Отдел Гражданства КЭ', sub: 'Единый бланк гражданина (Ст. 6.4)',
+        desc: 'Заполните ФИО, возраст и характеристики устройства (после медкомиссии в Больнице).',
+        hasCitizenshipForm: true,
+        actions: [{
+            label: 'Оформить права СОПП', sub: '150 Динаров',
+            run: () => {
+                if (player.dinars < 150) return 'Недостаточно Динаров!';
+                player.dinars -= 150; addDoc('Права СОПП'); updateHUD();
+                return 'Права СОПП получены!';
+            }
+        }]
+    }
+});
+
+createBuilding({
+    x: -102, z: -64, w: 14, h: 8, d: 11, color: 0x1e3a8a, roof: 0x3b82f6,
+    title: 'ШКОЛА №1 ГВЛ', sub: '1–9 классы, ОЛ', doorDir: { x: 0, z: 1 },
+    actionData: {
+        title: 'Школа №1 Котнотия-Сити 2', sub: 'Лицензия ОЛ',
+        desc: 'Окончив 9 классов, вы получите лицензию ОЛ.',
+        actions: [{
+            label: 'Получить лицензию ОЛ', sub: 'Бесплатно',
+            run: () => { addDoc('Лицензия ОЛ'); return 'Лицензия ОЛ получена!'; }
+        }]
+    }
+});
+
+createBuilding({
+    x: -54, z: -116, w: 16, h: 10, d: 12, color: 0xf8fafc, roof: 0xdc2626,
+    title: 'ГОРОДСКАЯ БОЛЬНИЦА', sub: 'Мед. обследование (Ст. 6.4)', doorDir: { x: 0, z: 1 },
+    actionData: {
+        title: 'Городская Больница ГВЛ', sub: 'Комиссия гражданства',
+        desc: 'Пройдите медицинское и психическое обследование.',
+        actions: [{
+            label: 'Пройти обследование', sub: '50 Динаров',
+            run: () => {
+                if (player.dinars < 50) return 'Недостаточно Динаров!';
+                player.dinars -= 50; addDoc('Медсправка КЭ'); updateHUD();
+                return 'Медсправка получена!';
+            }
+        }]
+    }
+});
+
+createBuilding({
+    x: 15, z: -112, w: 18, h: 12, d: 12, color: 0x1f2937, roof: 0x059669,
+    title: 'УНИВЕРСИТЕТ ГВЛ', sub: 'МИЭ и СОЛ (Ст. 13.2)', doorDir: { x: 0, z: 1 },
+    actionData: {
+        title: 'Государственный Университет ГВЛ', sub: 'Конспирология и Философия',
+        desc: 'Сдайте экзамен МИЭ для получения лицензии СОЛ.',
+        actions: [{
+            label: 'Сдать МИЭ и получить СОЛ', sub: '50 ⭐ Звёзд РСК',
+            run: () => {
+                if (player.stars < 50) return 'Недостаточно Звёзд РСК!';
+                player.stars -= 50; addDoc('Лицензия СОЛ'); updateHUD();
+                return 'Лицензия СОЛ получена!';
+            }
+        }]
+    }
+});
+
+createBuilding({
+    x: 56, z: -42, w: 18, h: 13, d: 13, color: 0x27272a, roof: 0x7c3aed,
+    title: 'ЦИТАДЕЛЬ И СУД', sub: 'Областная дума и Горсуд', doorDir: { x: -1, z: 0 },
+    actionData: {
+        title: 'Цитадель области и Городской Суд', sub: 'Ст. 12.1 и 14.2',
+        desc: 'Областная дума (25 мест), Доктор Цитадель и Городской Суд.',
+        actions: [{
+            label: 'Получить ордер на жильё (ЭВС)', sub: '100 ⭐ Звёзд РСК',
+            run: () => {
+                if (player.stars < 100) return 'Недостаточно Звёзд РСК!';
+                player.stars -= 100; addDoc('Ордер ЭВС'); updateHUD();
+                return 'Ордер Экономического Суда получен!';
+            }
+        }]
+    }
+});
+
+createBuilding({
+    x: 34, z: 12, w: 18, h: 8, d: 16, color: 0x365314, roof: 0xeab308,
+    title: 'ОЛИМПИЙСКИЙ СТАДИОН', sub: 'Олимпиада КЭ (Ст. 10.1)', doorDir: { x: 1, z: 0 },
+    actionData: {
+        title: 'Олимпийский Стадион Котнотия-Сити 2', sub: 'Стрельба, футбол и шахматы',
+        desc: 'Соревнования КЭ с гимном топ-3 победителей.',
+        actions: [
+            {
+                label: 'Чемпионат по стрельбе', sub: '+80 ⭐ Звёзд РСК',
+                run: () => {
+                    if (player.curfew) return 'Запрещено во время Комендантского Часа!';
+                    player.stars += 80; updateHUD();
+                    return '1-е место в стрельбе (+80 ⭐)!';
+                }
+            },
+            {
+                label: 'Матч по футболу / шахматам', sub: '+200 Динаров',
+                run: () => {
+                    if (player.curfew) return 'Запрещено во время Комендантского Часа!';
+                    player.dinars += 200; updateHUD();
+                    return 'Победа на Олимпийских играх (+200 Динаров)!';
+                }
+            }
+        ]
+    }
+});
+
+createBuilding({
+    x: 16, z: -44, w: 18, h: 10, d: 11, color: 0x312e81, roof: 0xeab308,
+    title: 'ТЦ «ЛЕЙПЦИГ-ПЛАЗА»', sub: 'Магазины и лицензии', doorDir: { x: 0, z: 1 },
+    actionData: {
+        title: 'ТЦ «Лейпциг-Плаза»', sub: 'Торговый центр города',
+        desc: 'Покупка лицензий и товаров.',
+        actions: [{
+            label: 'Купить лицензию ЧНЛС', sub: '120 Динаров',
+            run: () => {
+                if (player.dinars < 120) return 'Недостаточно Динаров!';
+                player.dinars -= 120; addDoc('Лицензия ЧНЛС'); updateHUD();
+                return 'Лицензия ЧНЛС оформлена!';
+            }
+        }]
+    }
+});
+
+createBuilding({
+    x: -24, z: 86, w: 22, h: 11, d: 14, color: 0x0f766e, roof: 0xf59e0b,
+    title: 'КУРОРТ «ВОСТОЧНЫЙ БЕРЕГ»', sub: 'Пляж и отель на юге', doorDir: { x: 1, z: 0 },
+    actionData: {
+        title: 'Курорт «Восточный Берег»', sub: 'Южный берег Котнотия-Сити 2',
+        desc: 'Отдых у моря и пляж.',
+        actions: [{
+            label: 'Отдохнуть на курорте', sub: '60 Динаров',
+            run: () => {
+                if (player.dinars < 60) return 'Недостаточно Динаров!';
+                player.dinars -= 60; updateHUD();
+                return 'Отличный отдых на курорте!';
+            }
+        }]
+    }
+});
+
+const npcList = [];
+function createNPC(name, role, color, x, z, axis, range, phrases) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(
+        new THREE.BoxGeometry(0.8, 1.25, 0.45),
+        new THREE.MeshStandardMaterial({ color })
+    );
+    body.position.y = 1.25;
+    body.castShadow = true;
+
+    const head = new THREE.Mesh(
+        new THREE.BoxGeometry(0.55, 0.55, 0.55),
+        new THREE.MeshStandardMaterial({ color: 0xfde68a })
+    );
+    head.position.y = 2.2;
+
+    g.add(body, head);
+    g.position.set(x, 0.1, z);
+    scene.add(g);
+
+    npcList.push({
+        mesh: g, name, role, startX: x, startZ: z,
+        axis, range, dir: 1, speed: 0.035, phrases, phraseIdx: 0
+    });
+}
+
+createNPC('Алексей', 'Рабочий завода', 0xf97316, -34, -28, 'x', 14, [
+    'На заводе смена даёт +200 Динаров и +30 ⭐ — главное получить лицензию ОЛ или СОЛ!',
+    'Погоду и время суток теперь можно менять прямо в меню настроек [M].'
+]);
+createNPC('Сержант Котнов', 'Патрульный МВД ГВЛ', 0x2563eb, -88, -28, 'x', 12, [
+    'Не забудьте заполнить бланк гражданства в МВД после медкомиссии.',
+    'Права СОПП нужны для законного вождения.'
+]);
+createNPC('Мария', 'Студентка Университета', 0x10b981, -18, -98, 'x', 18, [
+    'Поезд метро на красной ветке ходит через весь город — садитесь на [G]!',
+    'В Университете преподают Конспирологию и Философию.'
+]);
+createNPC('Елена', 'Отдыхающая на курорте', 0xec4899, 25, 88, 'x', 18, [
+    'На южном курорте отличный пляж и рядом клуб «Лейпциг-Неон».',
+    'Котнотия-Сити 2 — спокойный город в ГВЛ, без лишнего пафоса.'
+]);
+
+function buildCar(colorHex) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(
+        new THREE.BoxGeometry(2.2, 0.9, 4.4),
+        new THREE.MeshStandardMaterial({ color: colorHex, metalness: 0.4, roughness: 0.3 })
+    );
+    body.position.y = 0.8;
+    body.castShadow = true;
+    g.add(body);
+
+    const cabin = new THREE.Mesh(
+        new THREE.BoxGeometry(1.9, 0.8, 2.2),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a })
+    );
+    cabin.position.set(0, 1.6, -0.2);
+    g.add(cabin);
+
+    const wGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.32, 14);
+    const wMat = new THREE.MeshStandardMaterial({ color: 0x111827 });
+    [[-1.1, 0.42, 1.3], [1.1, 0.42, 1.3], [-1.1, 0.42, -1.3], [1.1, 0.42, -1.3]].forEach(([wx, wy, wz]) => {
+        const w = new THREE.Mesh(wGeo, wMat);
+        w.rotation.z = Math.PI / 2;
+        w.position.set(wx, wy, wz);
+        g.add(w);
+    });
+    return g;
+}
+
+const cars = [
+    { mesh: buildCar(0x38bdf8), x: -24, z: -32, rotY: Math.PI / 2, speed: 0 },
+    { mesh: buildCar(0xf59e0b), x: -55, z: -98, rotY: Math.PI / 2, speed: 0 },
+    { mesh: buildCar(0x10b981), x: 34, z: 88, rotY: Math.PI / 2, speed: 0 }
+];
+cars.forEach(c => {
+    c.mesh.position.set(c.x, 0.1, c.z);
+    c.mesh.rotation.y = c.rotY;
+    scene.add(c.mesh);
+});
+
+const fireworks = [];
+function spawnFirework() {
+    const colors = [0xef4444, 0xfbbf24, 0x38bdf8, 0xa855f7, 0x4ade80];
+    const col = colors[Math.floor(Math.random() * colors.length)];
+    const cx = (Math.random() - 0.5) * 160;
+    const cz = (Math.random() - 0.5) * 160;
+    const cy = 28 + Math.random() * 18;
+
+    for (let i = 0; i < 16; i++) {
+        const p = new THREE.Mesh(
+            new THREE.SphereGeometry(0.35, 6, 6),
+            new THREE.MeshBasicMaterial({ color: col })
+        );
+        p.position.set(cx, cy, cz);
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.random() * Math.PI;
+        const spd = 0.25 + Math.random() * 0.35;
+        p.userData = {
+            vx: Math.sin(phi) * Math.cos(theta) * spd,
+            vy: Math.cos(phi) * spd,
+            vz: Math.sin(phi) * Math.sin(theta) * spd,
+            life: 55
+        };
+        scene.add(p);
+        fireworks.push(p);
+    }
+}
+
+const fpPos = new THREE.Vector3(-18, 1.85, -32);
+let yaw = 0;
+let pitch = 0;
+let vy = 0;
+let grounded = true;
+const keys = {};
+
+const lockOverlay = document.getElementById('lock-overlay');
+const settingsBg = document.getElementById('settings-bg');
+const modalBg = document.getElementById('modal-bg');
+
+lockOverlay.addEventListener('click', () => canvas.requestPointerLock());
+
+document.addEventListener('pointerlockchange', () => {
+    const locked = document.pointerLockElement === canvas;
+    lockOverlay.style.display = (locked || player.modalOpen || player.menuOpen) ? 'none' : 'flex';
+});
+
+document.addEventListener('mousemove', (e) => {
+    if (document.pointerLockElement === canvas && !player.modalOpen && !player.menuOpen) {
+        yaw -= e.movementX * 0.0024 * player.mouseSens;
+        pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, pitch - e.movementY * 0.0024 * player.mouseSens));
+    }
+});
+
+function openSettingsMenu() {
+    player.menuOpen = true;
+    document.exitPointerLock();
+    lockOverlay.style.display = 'none';
+    document.getElementById('sel-time').value = String(player.timeIndex);
+    document.getElementById('sel-weather').value = String(player.weatherIndex);
+    document.getElementById('sel-holiday').value = String(player.holidayIndex);
+    document.getElementById('sel-curfew').value = player.curfew ? '1' : '0';
+    settingsBg.style.display = 'flex';
+}
+
+function closeSettingsMenu() {
+    player.menuOpen = false;
+    settingsBg.style.display = 'none';
+    canvas.requestPointerLock();
+}
+
+document.getElementById('btn-open-menu').addEventListener('click', openSettingsMenu);
+document.getElementById('settings-close').addEventListener('click', closeSettingsMenu);
+
+document.getElementById('sel-time').addEventListener('change', (e) => {
+    player.timeIndex = Number(e.target.value);
+    updateEnvHUD();
+});
+document.getElementById('sel-weather').addEventListener('change', (e) => {
+    player.weatherIndex = Number(e.target.value);
+    updateEnvHUD();
+});
+document.getElementById('sel-holiday').addEventListener('change', (e) => {
+    player.holidayIndex = Number(e.target.value);
+    updateEnvHUD();
+});
+document.getElementById('sel-curfew').addEventListener('change', (e) => {
+    player.curfew = (e.target.value === '1');
+    btnCurfew.textContent = player.curfew ? 'КОМЕНДАНТСКИЙ ЧАС' : 'Мирное время';
+    btnCurfew.classList.toggle('active', player.curfew);
+    updateEnvHUD();
+});
+document.getElementById('rng-sens').addEventListener('input', (e) => {
+    player.mouseSens = Number(e.target.value);
+    document.getElementById('val-sens').textContent = `${player.mouseSens.toFixed(1)}x`;
+});
+document.getElementById('rng-speed').addEventListener('input', (e) => {
+    player.speedMult = Number(e.target.value);
+    document.getElementById('val-speed').textContent = `${player.speedMult.toFixed(1)}x`;
+});
+document.getElementById('chk-minimap').addEventListener('change', (e) => {
+    document.getElementById('minimap-wrap').style.display = e.target.checked ? 'block' : 'none';
+});
+document.getElementById('chk-crosshair').addEventListener('change', (e) => {
+    document.getElementById('crosshair').style.display = e.target.checked ? 'block' : 'none';
+});
+document.getElementById('btn-reset-pos').addEventListener('click', () => {
+    player.inCar = false;
+    player.activeCar = null;
+    player.inTrain = false;
+    fpPos.set(-18, 1.85, -32);
+    closeSettingsMenu();
+    showToast('Вы перемещены в центр Котнотия-Сити 2.');
+});
+
+window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (e.code === 'KeyM' && !player.modalOpen) {
+        if (player.menuOpen) closeSettingsMenu();
+        else openSettingsMenu();
+    }
+    if (e.code === 'Escape' && player.menuOpen) {
+        closeSettingsMenu();
+    }
+    if (e.code === 'KeyE' && !player.modalOpen && !player.menuOpen && !player.inCar && !player.inTrain) {
+        if (nearestNPC) {
+            const line = nearestNPC.phrases[nearestNPC.phraseIdx % nearestNPC.phrases.length];
+            nearestNPC.phraseIdx++;
+            showToast(`${nearestNPC.name} (${nearestNPC.role}): «${line}»`);
+        } else if (nearestZone) {
+            openModal(nearestZone.data);
+        }
+    }
+    if (e.code === 'KeyF' && !player.modalOpen && !player.menuOpen && !player.inTrain) toggleCar();
+    if (e.code === 'KeyG' && !player.modalOpen && !player.menuOpen && !player.inCar) toggleTrain();
+});
+window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+function toggleCar() {
+    if (player.inCar) {
+        const c = player.activeCar;
+        player.inCar = false;
+        player.activeCar = null;
+        fpPos.set(c.x + Math.cos(c.rotY) * 2.4, 1.85, c.z - Math.sin(c.rotY) * 2.4);
+        document.getElementById('st-mode').textContent = 'Режим: Пешком (1-е лицо)';
+        showToast('Вы вышли из машины');
+    } else {
+        if (player.fuel <= 0) {
+            showToast('Бак пуст! Заправьте машину на АЗС.');
+            return;
+        }
+        for (const c of cars) {
+            if (Math.hypot(fpPos.x - c.x, fpPos.z - c.z) < 4.8) {
+                player.inCar = true;
+                player.activeCar = c;
+                document.getElementById('st-mode').textContent = 'Режим: За рулём авто';
+                showToast('Вы за рулём автомобиля.');
+                break;
+            }
+        }
+    }
+}
+
+function toggleTrain() {
+    if (player.inTrain) {
+        player.inTrain = false;
+        fpPos.set(trainGroup.position.x + 2.8, 1.85, trainGroup.position.z);
+        document.getElementById('st-mode').textContent = 'Режим: Пешком (1-е лицо)';
+        showToast('Вы вышли из поезда метро');
+    } else {
+        const dist = Math.hypot(fpPos.x - trainGroup.position.x, fpPos.z - trainGroup.position.z);
+        if (dist < 8.5) {
+            player.inTrain = true;
+            document.getElementById('st-mode').textContent = 'Режим: В вагоне поезда метро';
+            showToast('Вы сели в поезд красной ветки метро! Нажмите [G], чтобы выйти.');
+        }
+    }
+}
+
+let nearestZone = null;
+let nearestNPC = null;
+
+function openModal(data) {
+    player.modalOpen = true;
+    document.exitPointerLock();
+    lockOverlay.style.display = 'none';
+
+    document.getElementById('m-title').textContent = data.title;
+    document.getElementById('m-sub').textContent = data.sub;
+    document.getElementById('m-desc').textContent = data.desc;
+    const msg = document.getElementById('m-msg');
+    msg.textContent = '';
+
+    const formEl = document.getElementById('m-form');
+    formEl.innerHTML = '';
+    if (data.hasCitizenshipForm) {
+        formEl.style.display = 'block';
+        formEl.innerHTML = `
+            <div style="font-weight:700; color:#fbbf24; margin-bottom:8px; font-size:13px;">Единый бланк гражданина Котнотовской Элиты (Ст. 6.4)</div>
+            <div class="form-row"><label>ФИО / Никнейм:</label><input id="inp-fio" type="text" value="${player.citizenName || 'Гражданин ГВЛ'}"></div>
+            <div class="form-row"><label>Возраст:</label><input id="inp-age" type="number" value="20"></div>
+            <div class="form-row"><label>Характеристики устройства:</label><input id="inp-dev" type="text" value="ПК / Смартфон"></div>
+            <button id="btn-submit-cit" class="act-btn" style="width:100%; text-align:center; margin-top:4px;">Подать бланк гражданства</button>
+        `;
+        setTimeout(() => {
+            document.getElementById('btn-submit-cit').addEventListener('click', () => {
+                if (!player.docs.includes('Медсправка КЭ')) {
+                    msg.style.color = '#f87171';
+                    msg.textContent = 'Сначала пройдите медкомиссию в Городской Больнице (ст. 6.4)!';
+                    return;
+                }
+                const fio = document.getElementById('inp-fio').value.trim() || 'Гражданин ГВЛ';
+                player.citizenName = fio;
+                addDoc(`Гражданин КЭ (${fio})`);
+                msg.style.color = '#4ade80';
+                msg.textContent = `Гражданство Котнотовской Элиты оформлено на имя: ${fio}!`;
+            });
+        }, 0);
+    } else {
+        formEl.style.display = 'none';
+    }
+
+    const box = document.getElementById('m-actions');
+    box.innerHTML = '';
+    if (data.actions) {
+        data.actions.forEach(act => {
+            const btn = document.createElement('button');
+            btn.className = 'act-btn';
+            btn.innerHTML = `${act.label}<span class="act-sub">${act.sub}</span>`;
+            btn.addEventListener('click', () => {
+                msg.style.color = '#4ade80';
+                msg.textContent = act.run();
+            });
+            box.appendChild(btn);
+        });
+    }
+
+    modalBg.style.display = 'flex';
+}
+
+function closeModal() {
+    player.modalOpen = false;
+    modalBg.style.display = 'none';
+    canvas.requestPointerLock();
+}
+document.getElementById('m-close').addEventListener('click', closeModal);
+
+const btnCurfew = document.getElementById('btn-curfew');
+btnCurfew.addEventListener('click', () => {
+    player.curfew = !player.curfew;
+    btnCurfew.textContent = player.curfew ? 'КОМЕНДАНТСКИЙ ЧАС' : 'Мирное время';
+    btnCurfew.classList.toggle('active', player.curfew);
+    updateEnvHUD();
+    showToast(player.curfew ? 'Введён Комендантский час (ст. 4.10)!' : 'Комендантский час отменён.');
+});
+
+function hitsBuilding(nx, nz, rad) {
+    for (const c of buildingColliders) {
+        if (nx + rad > c.minX && nx - rad < c.maxX &&
+            nz + rad > c.minZ && nz - rad < c.maxZ) {
+            return true;
+        }
+    }
+    return false;
+}
+
+const mCtx = document.getElementById('minimap').getContext('2d');
+function drawMinimap() {
+    mCtx.fillStyle = '#0c4a6e';
+    mCtx.fillRect(0, 0, 190, 190);
+
+    const toMX = x => ((x + 135) / 250) * 170 + 10;
+    const toMZ = z => ((z + 135) / 260) * 170 + 10;
+
+    landBlocks.forEach(b => {
+        mCtx.fillStyle = b.isBridge ? '#64748b' : '#365314';
+        mCtx.fillRect(toMX(b.x - b.w / 2), toMZ(b.z - b.d / 2), (b.w / 250) * 170, (b.d / 260) * 170);
+    });
+
+    mCtx.strokeStyle = '#ef4444';
+    mCtx.lineWidth = 2.2;
+    mCtx.beginPath();
+    metroWaypoints.forEach((pt, i) => {
+        if (i === 0) mCtx.moveTo(toMX(pt.x), toMZ(pt.z));
+        else mCtx.lineTo(toMX(pt.x), toMZ(pt.z));
+    });
+    mCtx.stroke();
+
+    mCtx.fillStyle = '#fef08a';
+    mCtx.fillRect(toMX(trainGroup.position.x) - 3, toMZ(trainGroup.position.z) - 3, 6, 6);
+
+    mCtx.fillStyle = '#38bdf8';
+    mCtx.beginPath();
+    mCtx.arc(toMX(fpPos.x), toMZ(fpPos.z), 4, 0, Math.PI * 2);
+    mCtx.fill();
+    mCtx.strokeStyle = '#fff';
+    mCtx.stroke();
+}
+
+let frameCount = 0;
+function animate() {
+    requestAnimationFrame(animate);
+    frameCount++;
+
+    if (rainSystem.visible) {
+        const posArr = rainGeo.attributes.position.array;
+        for (let i = 1; i < posArr.length; i += 3) {
+            posArr[i] -= 0.85;
+            if (posArr[i] < 0) posArr[i] = 55;
+        }
+        rainGeo.attributes.position.needsUpdate = true;
+    }
+
+    if (trainState.pauseTimer > 0) {
+        trainState.pauseTimer--;
+    } else {
+        trainState.t += trainState.speed * trainState.dir;
+        if (trainState.t >= 1) { trainState.t = 1; trainState.dir = -1; trainState.pauseTimer = 140; }
+        if (trainState.t <= 0) { trainState.t = 0; trainState.dir = 1; trainState.pauseTimer = 140; }
+        const pos = metroCurve.getPointAt(trainState.t);
+        const tangent = metroCurve.getTangentAt(trainState.t);
+        trainGroup.position.copy(pos);
+        trainGroup.rotation.y = Math.atan2(tangent.x, tangent.z);
+    }
+
+    npcList.forEach(n => {
+        if (n.axis === 'x') {
+            n.mesh.position.x += n.speed * n.dir;
+            if (Math.abs(n.mesh.position.x - n.startX) > n.range) n.dir *= -1;
+        } else {
+            n.mesh.position.z += n.speed * n.dir;
+            if (Math.abs(n.mesh.position.z - n.startZ) > n.range) n.dir *= -1;
+        }
+    });
+
+    if (holidays[player.holidayIndex].fireworks && !player.curfew && frameCount % 45 === 0) {
+        spawnFirework();
+    }
+    for (let i = fireworks.length - 1; i >= 0; i--) {
+        const p = fireworks[i];
+        p.position.x += p.userData.vx;
+        p.position.y += p.userData.vy;
+        p.position.z += p.userData.vz;
+        p.userData.vy -= 0.008;
+        p.userData.life--;
+        if (p.userData.life <= 0) {
+            scene.remove(p);
+            fireworks.splice(i, 1);
+        }
+    }
+
+    if (!player.modalOpen && !player.menuOpen) {
+        if (player.inTrain) {
+            fpPos.set(trainGroup.position.x, 2.3, trainGroup.position.z);
+        } else if (player.inCar && player.activeCar) {
+            const c = player.activeCar;
+            const maxS = (keys['ShiftLeft'] ? 0.65 : 0.42) * player.speedMult;
+            if (keys['KeyW'] || keys['ArrowUp']) c.speed = Math.min(maxS, c.speed + 0.018);
+            else if (keys['KeyS'] || keys['ArrowDown']) c.speed = Math.max(-0.22, c.speed - 0.018);
+            else c.speed *= 0.94;
+
+            if (Math.abs(c.speed) > 0.01) {
+                const steer = 0.036 * (c.speed > 0 ? 1 : -1);
+                if (keys['KeyA'] || keys['ArrowLeft']) { c.rotY += steer; yaw += steer; }
+                if (keys['KeyD'] || keys['ArrowRight']) { c.rotY -= steer; yaw -= steer; }
+                player.fuel = Math.max(0, player.fuel - Math.abs(c.speed) * 0.03);
+                if (frameCount % 20 === 0) updateHUD();
+                if (player.fuel <= 0) {
+                    toggleCar();
+                    showToast('Закончилось топливо! Заправьте авто на АЗС.');
+                }
+            }
+
+            const nx = c.x + Math.sin(c.rotY) * c.speed;
+            const nz = c.z + Math.cos(c.rotY) * c.speed;
+            if (!hitsBuilding(nx, nz, 1.6)) {
+                c.x = nx; c.z = nz;
+            } else {
+                c.speed = -c.speed * 0.3;
+            }
+            const surf = getSurfaceHeight(c.x, c.z);
+            c.mesh.position.set(c.x, surf, c.z);
+            c.mesh.rotation.y = c.rotY;
+            fpPos.set(c.x, surf + 1.55, c.z);
+        } else {
+            let fwd = 0, str = 0;
+            if (keys['KeyW'] || keys['ArrowUp']) fwd += 1;
+            if (keys['KeyS'] || keys['ArrowDown']) fwd -= 1;
+            if (keys['KeyD'] || keys['ArrowRight']) str += 1;
+            if (keys['KeyA'] || keys['ArrowLeft']) str -= 1;
+
+            if (fwd !== 0 || str !== 0) {
+                const len = Math.hypot(fwd, str);
+                fwd /= len; str /= len;
+                const spd = (keys['ShiftLeft'] ? 0.34 : 0.19) * player.speedMult;
+                const sinY = Math.sin(yaw);
+                const cosY = Math.cos(yaw);
+
+                const dx = (-sinY * fwd + cosY * str) * spd;
+                const dz = (-cosY * fwd - sinY * str) * spd;
+
+                if (!hitsBuilding(fpPos.x + dx, fpPos.z, 0.55)) fpPos.x += dx;
+                if (!hitsBuilding(fpPos.x, fpPos.z + dz, 0.55)) fpPos.z += dz;
+            }
+
+            const groundY = getSurfaceHeight(fpPos.x, fpPos.z) + 1.75;
+            if (keys['Space'] && grounded) { vy = 0.24; grounded = false; }
+            fpPos.y += vy;
+            if (fpPos.y > groundY) { vy -= 0.012; }
+            else { fpPos.y = groundY; vy = 0; grounded = true; }
+        }
+    }
+
+    camera.position.copy(fpPos);
+    camera.quaternion.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
+
+    const promptEl = document.getElementById('prompt');
+    nearestZone = null;
+    nearestNPC = null;
+
+    if (player.inTrain) {
+        promptEl.style.display = 'block';
+        promptEl.textContent = 'Вы в поезде метро • Нажмите [G], чтобы выйти';
+    } else if (player.inCar) {
+        promptEl.style.display = 'block';
+        promptEl.textContent = 'Нажмите [F], чтобы выйти из машины';
+    } else {
+        const distTrain = Math.hypot(fpPos.x - trainGroup.position.x, fpPos.z - trainGroup.position.z);
+        const nearCar = cars.some(c => Math.hypot(fpPos.x - c.x, fpPos.z - c.z) < 4.6);
+
+        for (const n of npcList) {
+            if (Math.hypot(fpPos.x - n.mesh.position.x, fpPos.z - n.mesh.position.z) < 3.8) {
+                nearestNPC = n;
+                break;
+            }
+        }
+        for (const z of interactZones) {
+            if (Math.hypot(fpPos.x - z.x, fpPos.z - z.z) < z.radius) {
+                nearestZone = z;
+                break;
+            }
+        }
+
+        if (distTrain < 8.5) {
+            promptEl.style.display = 'block';
+            promptEl.textContent = 'Нажмите [G], чтобы сесть в поезд метро';
+        } else if (nearCar) {
+            promptEl.style.display = 'block';
+            promptEl.textContent = 'Нажмите [F], чтобы сесть в машину';
+        } else if (nearestNPC) {
+            promptEl.style.display = 'block';
+            promptEl.textContent = `Нажмите [E]: Поговорить с ${nearestNPC.name} (${nearestNPC.role})`;
+        } else if (nearestZone) {
+            promptEl.style.display = 'block';
+            promptEl.textContent = `Нажмите [E]: ${nearestZone.data.title}`;
+        } else {
+            promptEl.style.display = 'none';
+        }
+    }
+
+    if (document.getElementById('minimap-wrap').style.display !== 'none') {
+        drawMinimap();
+    }
+    renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+updateHUD();
+updateEnvHUD();
+animate();
+</script>
+</body>
+</html>
